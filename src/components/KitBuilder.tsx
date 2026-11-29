@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { byId, products } from '../data/products'
 import { brl, gsap, reducedMotion, useGSAP } from '../lib/motion'
 import { useCart } from '../context/CartContext'
@@ -44,6 +44,8 @@ export default function KitBuilder() {
   const [msg, setMsg] = useState('Que a ceia de vocês seja doce. Com carinho, Ana.')
   const [closed, setClosed] = useState(false)
   const [sound, setSound] = useState(!isMuted())
+  // seletor que abre ao tocar num espaço vazio ("+") da caixa
+  const [picking, setPicking] = useState(false)
   const lastAdded = useRef<number | null>(null)
 
   const S = SIZES[size]
@@ -83,6 +85,23 @@ export default function KitBuilder() {
     setItems([...items, id])
     pop()
   }
+
+  // o seletor fecha com Esc; e some sozinho se a caixa encher ou for fechada
+  useEffect(() => {
+    if (!picking) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPicking(false)
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [picking])
+  useEffect(() => {
+    if (full || closed) setPicking(false)
+  }, [full, closed])
+  useLayoutEffect(() => {
+    if (!picking || reducedMotion) return
+    const q = gsap.utils.selector(root)
+    gsap.fromTo(q('.picker'), { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(1.6)' })
+    gsap.from(q('.picker-item'), { y: 14, opacity: 0, stagger: 0.03, duration: 0.3, delay: 0.08, ease: 'power2.out' })
+  }, [picking])
   const remove = (i: number, el: Element) => {
     if (closed) return
     const done = () => setItems((list) => list.filter((_, j) => j !== i))
@@ -187,10 +206,50 @@ export default function KitBuilder() {
                       <img src={byId[id].img} alt="" loading="lazy" decoding="async" className="product-img h-[86%] w-auto" />
                     </button>
                   ) : (
-                    <div key={i} className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-[#e2c9a8] bg-[#fbecd3] text-[26px] font-extrabold text-[#b28a5c]" aria-hidden="true">+</div>
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label="Escolher um panetone para este espaço"
+                      aria-haspopup="dialog"
+                      disabled={closed}
+                      onClick={() => setPicking(true)}
+                      className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-[#e2c9a8] bg-[#fbecd3] text-[26px] font-extrabold text-[#b28a5c] transition hover:border-ruby hover:bg-[#f7dcc0] hover:text-ruby disabled:cursor-default"
+                    >
+                      +
+                    </button>
                   )
                 })}
               </div>
+
+              {picking && !closed && (
+                <div className="absolute inset-0 z-[6] grid place-items-center rounded-[14px] bg-[#2b0510]/55 p-3" onClick={() => setPicking(false)}>
+                  <div
+                    role="dialog"
+                    aria-label="Escolher panetone"
+                    onClick={(e) => e.stopPropagation()}
+                    className="picker max-h-full w-full max-w-[460px] overflow-y-auto rounded-2xl bg-[#fffaf0] p-3 text-[#3a1a10] shadow-[0_20px_50px_rgba(0,0,0,.45)] sm:p-4"
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="font-serif text-lg italic">Qual vai nesse espaço?</p>
+                      <button type="button" aria-label="Fechar" onClick={() => setPicking(false)} className="grid size-9 cursor-pointer place-items-center rounded-full text-xl hover:bg-black/8">×</button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {products.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => { put(p.id); setPicking(false) }}
+                          className="picker-item grid cursor-pointer justify-items-center gap-1 rounded-xl p-1.5 text-center text-[12px] leading-tight font-semibold hover:bg-[#f3e2c6]"
+                        >
+                          <img src={p.img} alt="" className="product-img h-14 w-auto" />
+                          <span>{p.name}</span>
+                          <b className="text-ruby">{brl(p.price)}</b>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {closed && (
                 <div
