@@ -528,7 +528,8 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       }
       textures.forEach((t) => (t.tex.needsUpdate = true))
     }
-    paintAll()
+    // com a arte da foto, só pinta quando as imagens chegarem (evita pintar 2x)
+    if (!art.front) paintAll()
     Promise.all([
       // a foto recortada só é usada quando não existe a arte da frente
       art.front ? null : loadImage(art.photo).then((img) => (photo = img)),
@@ -555,8 +556,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       camera.updateProjectionMatrix()
     }
     const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    fit()
+    // o resize do WebGL é pesado: fica para o próximo quadro (ver "montagem em etapas" abaixo)
 
     // ----- arrastar para girar (com inércia) -----
     let user = 0, vel = 0, dragging = false, lastX = 0
@@ -655,9 +655,27 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
       renderer.render(scene, camera)
     }
-    // compila os shaders em paralelo (sem travar a página) antes do primeiro quadro
+    // montagem em etapas: cada passo pesado roda num quadro diferente,
+    // para a animação da intro não "engasgar" com um bloco grande de trabalho
     let disposed = false
-    renderer.compileAsync(scene, camera).catch(() => {}).finally(() => { if (!disposed) tick() })
+    const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+    ;(async () => {
+      await nextFrame()
+      if (disposed) return
+      fit() // aloca o buffer do WebGL no tamanho certo
+      ro.observe(el)
+      await nextFrame()
+      if (disposed) return
+      await renderer.compileAsync(scene, camera).catch(() => {}) // shaders em paralelo, quando o navegador permite
+      await nextFrame()
+      if (disposed) return
+      textures.forEach((t) => renderer.initTexture(t.tex)) // envia as texturas para a placa de vídeo antes do 1º quadro
+      await nextFrame()
+      if (disposed) return
+      tick()
+      // avisa a intro que o 3D está pronto: ela só começa depois disso, então nada pesado roda durante a animação
+      dispatchEvent(new Event('aurora:3d-ready'))
+    })()
 
     return () => {
       disposed = true
@@ -682,6 +700,10 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
     gsap.to(anim.current, { ped: 1, duration: 0.8, ease: 'back.out(1.8)' })
     gsap.to(anim.current, { drop: 0, duration: 1.3, delay: 0.15, ease: 'bounce.out' })
   }, [start])
+
+  useEffect(() => {
+    if (failed || !art) dispatchEvent(new Event('aurora:3d-ready'))
+  }, [failed, art])
 
   if (failed || !art) return <>{fallback}</>
 

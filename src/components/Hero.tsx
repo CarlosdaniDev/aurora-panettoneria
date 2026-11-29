@@ -81,7 +81,7 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
     >
       <img src={chocolate} srcSet={`${chocolateSm} 960w, ${chocolate} 1920w`} sizes="100vw" fetchPriority="high" decoding="async" alt="" aria-hidden="true" className="hero-bg pointer-events-none absolute inset-0 size-full object-cover opacity-60" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(transparent_55%,#2b0510)]" />
-      <Particles count={70} bokeh={0.35} crumbs={0.15} speed={0.6} />
+      <Particles count={70} bokeh={0.35} crumbs={0.15} speed={0.6} paused={!start} />
 
       <div className="relative mx-auto grid w-full max-w-[1300px] grid-cols-1 items-center justify-items-center md:grid-cols-[minmax(0,1fr)_minmax(280px,470px)_minmax(0,1fr)] md:gap-[2vw] md:justify-items-stretch">
         <h1 className={`word-a ${word} text-center md:text-right`}>

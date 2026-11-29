@@ -12,8 +12,6 @@ import { Collection, Duo, Final, Marquee } from './components/Sections'
 export default function App() {
   const [introOn, setIntroOn] = useState(!reducedMotion)
   const [revealed, setRevealed] = useState(reducedMotion)
-  // o 3D só é montado durante a pausa do logo na intro (montar = compilar shaders, pesado)
-  const [mount3D, setMount3D] = useState(reducedMotion)
 
   // rolagem suave, parada enquanto a intro está na tela
   useEffect(() => {
@@ -21,7 +19,9 @@ export default function App() {
     if (introOn) lenis?.stop()
     else {
       lenis?.start()
-      ScrollTrigger.refresh()
+      // recalcula as posições quando o navegador estiver ocioso (não no meio da animação de entrada)
+      const ric = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300))
+      ric(() => ScrollTrigger.refresh(), { timeout: 1500 })
     }
   }, [introOn])
 
@@ -46,10 +46,10 @@ export default function App() {
 
   return (
     <CartProvider>
-      {introOn && <Intro onHold={() => setMount3D(true)} onReveal={() => { setMount3D(true); setRevealed(true) }} onDone={() => setIntroOn(false)} />}
+      {introOn && <Intro onReveal={() => setRevealed(true)} onDone={() => setIntroOn(false)} />}
       <Nav />
       <main>
-        <Hero start={revealed} mount3D={mount3D || !introOn} />
+        <Hero start={revealed} />
         <Marquee />
         <Duo />
         <Collection />

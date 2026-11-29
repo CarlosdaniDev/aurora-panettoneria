@@ -6,18 +6,16 @@ import Particles from './Particles'
 
 /** Abertura: chocolate escorrendo, logo e a cortina subindo.
  *  onReveal dispara enquanto a cortina sobe (pra animar o hero junto); onDone no fim. */
-export default function Intro({ onReveal, onDone, onHold }: { onReveal: () => void; onDone: () => void; onHold?: () => void }) {
+export default function Intro({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
 
   useGSAP(
     () => {
-      document.documentElement.style.overflow = 'hidden'
       tl.current = gsap
         .timeline({
           paused: true, // só começa quando a foto e as fontes estiverem prontas (senão engasga)
           onComplete: () => {
-            document.documentElement.style.overflow = ''
             onDone()
           },
         })
@@ -26,13 +24,14 @@ export default function Intro({ onReveal, onDone, onHold }: { onReveal: () => vo
         .from('.intro-logo', { y: 40, opacity: 0, scale: 0.85, duration: 1.1, ease: 'power3.out' }, 0.3)
         .from('.intro-tag', { y: 16, opacity: 0, duration: 0.7 }, 0.9)
         .to(root.current, { yPercent: -100, duration: 1.1, ease: 'power4.inOut' }, 2.6)
-        .call(() => onHold?.(), [], 1.9) // logo parado na tela: bom momento pra montar o 3D sem ninguém ver o engasgo
         .call(onReveal, [], 2.95)
 
       // espera a foto do chocolate decodificar e as fontes carregarem (no máximo 1,5 s)
       const img = root.current!.querySelector<HTMLImageElement>('.choc')!
-      const ready = Promise.all([img.decode().catch(() => {}), document.fonts.ready])
-      const timeout = new Promise((r) => setTimeout(r, 1500))
+      // espera também a cena 3D ficar pronta (montada atrás da intro, antes da animação começar)
+      const ready3D = new Promise((r) => addEventListener('aurora:3d-ready', r, { once: true }))
+      const ready = Promise.all([img.decode().catch(() => {}), document.fonts.ready, ready3D])
+      const timeout = new Promise((r) => setTimeout(r, 3000)) // conexão lenta: não espera mais que 3 s
       Promise.race([ready, timeout]).then(() => requestAnimationFrame(() => tl.current?.play()))
     },
     { scope: root },

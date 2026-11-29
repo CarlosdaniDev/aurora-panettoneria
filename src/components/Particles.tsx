@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { reducedMotion } from '../lib/motion'
 
-type Opts = { count: number; bokeh: number; crumbs: number; speed: number; className?: string }
+type Opts = { count: number; bokeh: number; crumbs: number; speed: number; className?: string; paused?: boolean }
 type P = { kind: 'b' | 'c' | 's'; x: number; y: number; r: number; vx: number; vy: number; a: number; rot: number; vr: number; hue: string }
 
 /** Canvas com bokeh dourado, migalhas e neve. Pausa sozinho fora da tela. */
-export default function Particles({ count, bokeh, crumbs, speed, className = '' }: Opts) {
+export default function Particles({ count, bokeh, crumbs, speed, className = '', paused = false }: Opts) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const cv = ref.current
-    if (!cv || reducedMotion) return
+    if (!cv || reducedMotion || paused) return
     const ctx = cv.getContext('2d')!
     let W = 0, H = 0, raf = 0, visible = true
     let parts: P[] = []
@@ -83,7 +83,7 @@ export default function Particles({ count, bokeh, crumbs, speed, className = '' 
     io.observe(cv)
     size(); draw()
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect() }
-  }, [count, bokeh, crumbs, speed])
+  }, [count, bokeh, crumbs, speed, paused])
 
   return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 size-full ${className}`} />
 }
