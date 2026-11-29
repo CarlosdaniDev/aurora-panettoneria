@@ -59,12 +59,24 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
           .to('.hsub', { opacity: 0, y: 30, ease: 'none' }, '<')
           .to('.hero-bg', { scale: 1.12, ease: 'none' }, '<')
       })
-      // celular: sem travar, a tampa abre enquanto o hero sai da tela
+      // celular: também trava, com a caixa enquadrada no meio da tela, para dar tempo de ver o panetone sair
       mm.add('(max-width: 899px)', () => {
-        gsap.timeline({ scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true, onUpdate } })
-          .to('.hero-bg', { yPercent: 18, scale: 1.08, ease: 'none' })
-          .to('.word-a', { xPercent: -18, opacity: 0.2, ease: 'none' }, '<')
-          .to('.word-b', { xPercent: 18, opacity: 0.2, ease: 'none' }, '<')
+        const box = root.current!.querySelector('.hfig') as HTMLElement
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: box,
+            // trava quando o centro da caixa chega um pouco acima do meio da tela
+            start: 'center 52%',
+            end: '+=130%',
+            pin: root.current,
+            anticipatePin: 1,
+            scrub: 1,
+            onUpdate,
+          },
+        })
+          .to('.word-a', { opacity: 0.25, ease: 'none' })
+          .to('.word-b', { opacity: 0.25, ease: 'none' }, '<')
+          .to('.hero-bg', { scale: 1.1, ease: 'none' }, '<')
       })
 
     },

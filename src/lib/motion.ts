@@ -4,6 +4,8 @@ import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
+// no celular a barra de endereço some/aparece ao rolar; não recalcular tudo por isso evita pulos no pin
+ScrollTrigger.config({ ignoreMobileResize: true })
 
 export { gsap, ScrollTrigger, useGSAP }
 

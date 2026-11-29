@@ -99,16 +99,16 @@ export function Duo() {
         .from('.amp', { scale: 0, rotate: -180 }, '<.1')
     })
     mm.add('(max-width: 899px)', () => {
-      gsap.from(['.duo-a', '.amp', '.duo-b'], { y: 40, opacity: 0, stagger: 0.08, duration: 0.55, scrollTrigger: { trigger: '.duo', start: 'top 95%' } })
+      gsap.from(['.duo-a', '.duo-b'], { y: 40, opacity: 0, stagger: 0.08, duration: 0.55, scrollTrigger: { trigger: '.duo', start: 'top 95%' } })
     })
   }, { scope: ref })
 
   const Card = ({ p, cls }: { p: Product; cls: string }) => (
-    <article className={`arch ${cls} px-2.5 pt-6 pb-4 text-center sm:px-[clamp(18px,3vw,36px)] sm:pt-[clamp(28px,4vw,48px)] sm:pb-7`} style={{ '--c': p.spot } as React.CSSProperties}>
+    <article className={`arch ${cls} w-[80%] flex-none snap-center px-5 pt-8 pb-6 text-center sm:w-[60%] md:w-auto md:px-[clamp(18px,3vw,36px)] md:pt-[clamp(28px,4vw,48px)] md:pb-7`} style={{ '--c': p.spot } as React.CSSProperties}>
       <Podium product={p} float className="mx-auto max-w-[300px]" />
-      <h3 className="display mt-3 text-[22px] sm:mt-[18px] sm:text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
-      <p className="mx-auto mt-1.5 mb-3 line-clamp-3 max-w-[340px] text-[13px] leading-snug text-mute sm:mt-2.5 sm:mb-4 sm:line-clamp-none sm:text-base">{p.desc}</p>
-      <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap sm:gap-3.5">
+      <h3 className="display mt-4 text-[30px] md:mt-[18px] md:text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
+      <p className="mx-auto mt-2 mb-4 max-w-[340px] text-[15px] leading-snug text-mute md:mt-2.5 md:text-base">{p.desc}</p>
+      <div className="flex flex-wrap items-center justify-center gap-3.5">
         <span className="price">{brl(p.price)}</span>
         <AddButton product={p} big />
       </div>
@@ -119,11 +119,13 @@ export function Duo() {
     <section id="duo" ref={ref} className="band bg-[linear-gradient(#2b0510,#3d0714)]">
       <div className="mx-auto max-w-[1240px]">
         <SectionHead title="Panettone" accent="& Chocottone" text="A dupla que não pode faltar na ceia: a receita clássica com frutas e a versão com gotas de chocolate." />
-        <div className="duo grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-[clamp(12px,3vw,40px)]">
+        {/* celular: carrossel de arrastar pro lado (o próximo card aparece na borda); PC: lado a lado com o "&" */}
+        <div className="duo no-scrollbar -mx-[max(5vw,16px)] flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-[10%] pb-2 md:mx-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-[clamp(12px,3vw,40px)] md:overflow-visible md:px-0">
           <Card p={products[0]} cls="duo-a" />
           <div className="amp hidden text-center font-serif leading-none font-bold text-gold italic md:block md:text-[clamp(90px,12vw,170px)]" aria-hidden="true">&amp;</div>
           <Card p={products[1]} cls="duo-b" />
         </div>
+        <p className="mt-3 text-center text-[13px] text-mute md:hidden" aria-hidden="true">Arraste para o lado →</p>
       </div>
     </section>
   )
