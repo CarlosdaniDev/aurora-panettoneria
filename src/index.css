@@ -19,12 +19,12 @@
 
 @layer base {
   html { scroll-padding-top: 80px; }
-  /* Telas grandes: layout em "80%", como o navegador com zoom de 80%.
+  /* Telas grandes: layout em "64%" (80% de 80%), como o navegador com zoom bem reduzido.
      O zoom vai em cada bloco, e NÃO no <html>: zoom na raiz muda a unidade da rolagem
      e quebra o ScrollTrigger (pin com largura errada). No hero, só o conteúdo encolhe;
      a seção que fica presa (pin) continua em 100%. Celular e tablet ficam em 100%. */
   @media (min-width: 1200px) {
-    nav, footer, #hero > *, main > :not(#hero):not(.pin-spacer), main > .pin-spacer:not(:has(#hero)), #final { zoom: 0.8; }
+    nav, footer, #hero > *, main > :not(#hero):not(.pin-spacer), main > .pin-spacer:not(:has(#hero)), #final { zoom: 0.64; }
   }
   body { @apply bg-night text-cream font-sans antialiased; overflow-x: clip; }
   h1, h2, h3 { text-wrap: balance; }
