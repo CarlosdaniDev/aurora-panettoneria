@@ -104,11 +104,11 @@ export function Duo() {
   }, { scope: ref })
 
   const Card = ({ p, cls }: { p: Product; cls: string }) => (
-    <article className={`arch ${cls} px-[clamp(18px,3vw,36px)] pt-[clamp(28px,4vw,48px)] pb-7 text-center`} style={{ '--c': p.spot } as React.CSSProperties}>
+    <article className={`arch ${cls} px-2.5 pt-6 pb-4 text-center sm:px-[clamp(18px,3vw,36px)] sm:pt-[clamp(28px,4vw,48px)] sm:pb-7`} style={{ '--c': p.spot } as React.CSSProperties}>
       <Podium product={p} float className="mx-auto max-w-[300px]" />
-      <h3 className="display mt-[18px] text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
-      <p className="mx-auto mt-2.5 mb-4 max-w-[340px] text-mute">{p.desc}</p>
-      <div className="flex flex-wrap items-center justify-center gap-3.5">
+      <h3 className="display mt-3 text-[22px] sm:mt-[18px] sm:text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
+      <p className="mx-auto mt-1.5 mb-3 line-clamp-3 max-w-[340px] text-[13px] leading-snug text-mute sm:mt-2.5 sm:mb-4 sm:line-clamp-none sm:text-base">{p.desc}</p>
+      <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap sm:gap-3.5">
         <span className="price">{brl(p.price)}</span>
         <AddButton product={p} big />
       </div>
@@ -119,9 +119,9 @@ export function Duo() {
     <section id="duo" ref={ref} className="band bg-[linear-gradient(#2b0510,#3d0714)]">
       <div className="mx-auto max-w-[1240px]">
         <SectionHead title="Panettone" accent="& Chocottone" text="A dupla que não pode faltar na ceia: a receita clássica com frutas e a versão com gotas de chocolate." />
-        <div className="duo grid grid-cols-1 items-center gap-[clamp(12px,3vw,40px)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="duo grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-[clamp(12px,3vw,40px)]">
           <Card p={products[0]} cls="duo-a" />
-          <div className="amp -my-2.5 text-center font-serif text-[90px] leading-none font-bold text-gold italic md:text-[clamp(90px,12vw,170px)]" aria-hidden="true">&amp;</div>
+          <div className="amp hidden text-center font-serif leading-none font-bold text-gold italic md:block md:text-[clamp(90px,12vw,170px)]" aria-hidden="true">&amp;</div>
           <Card p={products[1]} cls="duo-b" />
         </div>
       </div>
@@ -144,7 +144,8 @@ export function Collection() {
     <section id="colecao" ref={ref} className="band bg-wine">
       <div className="mx-auto max-w-[1240px]">
         <SectionHead title="A coleção" accent="de Natal" text="Sete receitas, todas com massa mãe e 36 horas de fermentação." />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-5">
+        {/* flex + justify-center: a última linha fica centralizada (7 produtos = 4 + 3 no PC) */}
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-5 [&>*]:w-[calc((100%-0.75rem)/2)] sm:[&>*]:w-[calc((100%-2.5rem)/3)] lg:[&>*]:w-[calc((100%-3.75rem)/4)]">
           {products.map((p) => (
             <article
               key={p.id}
@@ -204,8 +205,8 @@ export function Final() {
         </div>
       </section>
       <footer className="bg-[#1c030a] px-[max(5vw,16px)] pt-12 pb-7">
-        <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
-          <div>
+        <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-7 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
+          <div className="col-span-2 lg:col-span-1">
             <div className="font-script text-[44px] leading-none">Aurora</div>
             <p className="mt-2.5 max-w-[260px] text-mute">Panettoneria artesanal. Fornadas pequenas, entregas em todo o Brasil de 1º a 22 de dezembro.</p>
           </div>
@@ -222,7 +223,7 @@ export function Final() {
               </ul>
             </div>
           ))}
-          <div>
+          <div className="col-span-2 lg:col-span-1">
             <h5 className="mb-2.5 text-sm font-extrabold text-gold">Atendimento</h5>
             <ul className="grid gap-1.5 text-[15px] break-words text-mute">
               <li>WhatsApp (31) 99531-2787</li>

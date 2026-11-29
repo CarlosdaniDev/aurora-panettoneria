@@ -125,14 +125,14 @@ export default function KitBuilder() {
           <div className="grid gap-4 [grid-area:ctrl]">
             <div className="panel">
               <h4 className="mb-2.5 text-sm font-extrabold text-gold">Tamanho da caixa</h4>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
                 {(Object.keys(SIZES) as Size[]).map((k) => (
                   <button
                     key={k}
                     type="button"
                     aria-pressed={k === size}
                     onClick={() => changeSize(k)}
-                    className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl px-3.5 py-2 text-left text-[15px] font-semibold ${k === size ? 'bg-gold text-ink' : 'bg-cream/6'}`}
+                    className={`flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-[15px] font-semibold lg:flex-row lg:justify-between lg:px-3.5 lg:text-left ${k === size ? 'bg-gold text-ink' : 'bg-cream/6'}`}
                   >
                     {SIZES[k].label}
                     <small className={`text-[13px] font-normal ${k === size ? 'text-[#5a1a1a]' : 'text-mute'}`}>{SIZES[k].slots} espaços</small>
@@ -256,14 +256,14 @@ export default function KitBuilder() {
           {/* prateleira */}
           <div className="panel [grid-area:pick]">
             <h4 className="mb-2.5 text-sm font-extrabold text-gold">Toque para colocar na caixa</h4>
-            <div className="grid gap-2">
+            <div className="no-scrollbar -mx-[18px] flex snap-x gap-2 overflow-x-auto px-[18px] pb-1 sm:mx-0 sm:grid sm:overflow-visible sm:px-0">
               {products.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   disabled={full || closed}
                   onClick={() => put(p.id)}
-                  className="grid min-h-[60px] cursor-pointer grid-cols-[48px_minmax(0,1fr)] gap-x-2.5 rounded-[14px] bg-cream/6 py-1.5 pr-3 pl-1.5 text-left text-sm leading-tight font-semibold enabled:hover:bg-gold/16 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="grid min-h-[60px] w-[200px] flex-none snap-start cursor-pointer grid-cols-[48px_minmax(0,1fr)] sm:w-auto gap-x-2.5 rounded-[14px] bg-cream/6 py-1.5 pr-3 pl-1.5 text-left text-sm leading-tight font-semibold enabled:hover:bg-gold/16 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <img src={p.img} alt="" loading="lazy" decoding="async" className="row-span-2 h-12 w-auto justify-self-center" />
                   <span className="self-end">{p.name}</span>
