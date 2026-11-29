@@ -6,6 +6,8 @@ Landing page de e-commerce sazonal (marca fictícia) com animações de scroll, 
 
 **Stack:** React 19 · TypeScript · Vite · Tailwind CSS v4 · Three.js · GSAP + ScrollTrigger · Lenis
 
+**Site no ar:** https://carlosdanidev.github.io/aurora-panettoneria/
+
 ## Rodar
 
 ```bash
