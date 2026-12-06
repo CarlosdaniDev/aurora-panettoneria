@@ -29,13 +29,21 @@ type Props = {
 
 // ---------- texturas desenhadas em canvas ----------
 
-const loadImage = (src: string) =>
+/** carrega uma imagem; se a rede falhar, tenta de novo (até 3 vezes, esperando um pouco mais a cada vez) */
+const loadImage = (src: string, tries = 3): Promise<HTMLImageElement> =>
   new Promise<HTMLImageElement>((ok, fail) => {
     const img = new Image()
-    img.onload = () => ok(img)
+    img.decoding = 'async'
+    img.onload = () => img.decode().catch(() => {}).then(() => ok(img))
     img.onerror = fail
     img.src = src
+  }).catch((e) => {
+    if (tries <= 1) throw e
+    return new Promise<HTMLImageElement>((r) => setTimeout(r, 600 * (4 - tries))).then(() => loadImage(src, tries - 1))
   })
+
+/** espera no máximo ms (fonte que não chega não pode travar a pintura da caixa) */
+const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))])
 
 // textura de granulação do papel, gerada uma vez
 let grain: HTMLCanvasElement | null = null
@@ -397,7 +405,9 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
     const handleBoard = new THREE.Group()
     const EYE = art.handle ? 0.233 : 0.19 // distância dos ilhoses ao centro (medida na foto)
     if (art.handle) {
-      const tex = track(new THREE.TextureLoader().load(art.handle))
+      // carrega com nova tentativa se a rede falhar (o TextureLoader desistia na 1ª falha)
+      const tex = track(new THREE.Texture())
+      loadImage(art.handle).then((img) => { tex.image = img; tex.needsUpdate = true }).catch(() => {})
       tex.colorSpace = THREE.SRGBColorSpace
       const HW = 720 / 1114, HH = 352 / 1114 // tamanho da alça em relação à frente da caixa (pixels da foto)
       const board = new THREE.Mesh(
@@ -528,18 +538,21 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       }
       textures.forEach((t) => (t.tex.needsUpdate = true))
     }
-    // com a arte da foto, só pinta quando as imagens chegarem (evita pintar 2x)
-    if (!art.front) paintAll()
-    Promise.all([
-      // a foto recortada só é usada quando não existe a arte da frente
-      art.front ? null : loadImage(art.photo).then((img) => (photo = img)),
-      art.front ? loadImage(art.front).then((img) => (frontImg = img)) : null,
-      art.side ? loadImage(art.side).then((img) => (sideImg = img)) : null,
+    // pinta logo de cara (a caixa nunca aparece preta, mesmo com a rede lenta)
+    // e repinta quando cada imagem chega. Uma imagem que falha não impede as outras.
+    let alive = true
+    const repaint = () => alive && paintAll()
+    paintAll()
+    // a foto recortada só é usada quando não existe a arte da frente
+    if (!art.front) loadImage(art.photo).then((img) => { photo = img; repaint() }).catch(() => {})
+    if (art.front) loadImage(art.front).then((img) => { frontImg = img; repaint() }).catch(() => {})
+    if (art.side) loadImage(art.side).then((img) => { sideImg = img; repaint() }).catch(() => {})
+    within(Promise.allSettled([
       document.fonts.load('80px "Pinyon Script"'),
       document.fonts.load('80px Anton'),
       document.fonts.load('600 30px Manrope'),
       document.fonts.load('italic 500 30px Fraunces'),
-    ]).finally(paintAll)
+    ]), 4000).then(repaint)
 
     // ----- tamanho da tela -----
     const base = new THREE.Vector3()
@@ -679,6 +692,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
     return () => {
       disposed = true
+      alive = false
       cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
