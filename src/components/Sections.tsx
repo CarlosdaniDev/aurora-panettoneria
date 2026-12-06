@@ -86,6 +86,21 @@ function AddButton({ product, big = false }: { product: Product; big?: boolean }
   )
 }
 
+/** card do Panettone/Chocottone (fora do componente: o React não recria a cada render) */
+function DuoCard({ p, cls }: { p: Product; cls: string }) {
+  return (
+  <article className={`arch ${cls} w-[80%] flex-none snap-center px-5 pt-8 pb-6 text-center sm:w-[60%] md:w-auto md:px-[clamp(18px,3vw,36px)] md:pt-[clamp(28px,4vw,48px)] md:pb-7`} style={{ '--c': p.spot } as React.CSSProperties}>
+    <Podium product={p} float className="mx-auto max-w-[300px]" />
+    <h3 className="display mt-4 text-[30px] md:mt-[18px] md:text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
+    <p className="mx-auto mt-2 mb-4 max-w-[340px] text-[15px] leading-snug text-mute md:mt-2.5 md:text-base">{p.desc}</p>
+    <div className="flex flex-wrap items-center justify-center gap-3.5">
+      <span className="price">{brl(p.price)}</span>
+      <AddButton product={p} big />
+    </div>
+  </article>
+)
+}
+
 /** Panettone & Chocottone: os dois cards entram pelas laterais com scrub */
 export function Duo() {
   const ref = useRef<HTMLElement>(null)
@@ -103,17 +118,6 @@ export function Duo() {
     })
   }, { scope: ref })
 
-  const Card = ({ p, cls }: { p: Product; cls: string }) => (
-    <article className={`arch ${cls} w-[80%] flex-none snap-center px-5 pt-8 pb-6 text-center sm:w-[60%] md:w-auto md:px-[clamp(18px,3vw,36px)] md:pt-[clamp(28px,4vw,48px)] md:pb-7`} style={{ '--c': p.spot } as React.CSSProperties}>
-      <Podium product={p} float className="mx-auto max-w-[300px]" />
-      <h3 className="display mt-4 text-[30px] md:mt-[18px] md:text-[clamp(28px,3.4vw,42px)]">{p.name}</h3>
-      <p className="mx-auto mt-2 mb-4 max-w-[340px] text-[15px] leading-snug text-mute md:mt-2.5 md:text-base">{p.desc}</p>
-      <div className="flex flex-wrap items-center justify-center gap-3.5">
-        <span className="price">{brl(p.price)}</span>
-        <AddButton product={p} big />
-      </div>
-    </article>
-  )
 
   return (
     <section id="duo" ref={ref} className="band bg-[linear-gradient(#2b0510,#3d0714)]">
@@ -121,9 +125,9 @@ export function Duo() {
         <SectionHead title="Panettone" accent="& Chocottone" text="A dupla que não pode faltar na ceia: a receita clássica com frutas e a versão com gotas de chocolate." />
         {/* celular: carrossel de arrastar pro lado (o próximo card aparece na borda); PC: lado a lado com o "&" */}
         <div className="duo no-scrollbar -mx-[max(5vw,16px)] flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-[10%] pb-2 md:mx-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-[clamp(12px,3vw,40px)] md:overflow-visible md:px-0">
-          <Card p={products[0]} cls="duo-a" />
+          <DuoCard p={products[0]} cls="duo-a" />
           <div className="amp hidden text-center font-serif leading-none font-bold text-gold italic md:block md:text-[clamp(90px,12vw,170px)]" aria-hidden="true">&amp;</div>
-          <Card p={products[1]} cls="duo-b" />
+          <DuoCard p={products[1]} cls="duo-b" />
         </div>
         <p className="mt-3 text-center text-[13px] text-mute md:hidden" aria-hidden="true">Arraste para o lado →</p>
       </div>

@@ -42,15 +42,37 @@ type Cart = {
 const CartContext = createContext<Cart | null>(null)
 const STORAGE = 'aurora-carrinho'
 
+export const MAX_QTY = 20
+const clampQty = (q: unknown) => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(q)) || 1))
+
+/** Lê o carrinho salvo e só aceita o que for válido: um dado antigo ou editado à mão
+ *  (produto que não existe mais, quantidade estranha) não pode quebrar o site. */
 function load(): Line[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE) ?? '[]')
-    // descarta itens de produtos que não existem mais
-    return Array.isArray(raw) ? raw.filter((l: Line) => (l.kind === 'product' ? byId[l.id] : l.items?.every((id) => byId[id]))) : []
+    const raw: unknown = JSON.parse(localStorage.getItem(STORAGE) ?? '[]')
+    if (!Array.isArray(raw)) return []
+    const seen = new Set<string>()
+    const out: Line[] = []
+    for (const l of raw) {
+      if (!l || typeof l !== 'object' || typeof l.key !== 'string' || seen.has(l.key)) continue
+      if (l.kind === 'product' && byId[l.id]) {
+        out.push({ key: l.key, kind: 'product', id: l.id, qty: clampQty(l.qty) })
+      } else if (l.kind === 'kit' && Array.isArray(l.items) && l.items.length > 0 && l.items.length <= 9 && l.items.every((id: unknown) => typeof id === 'string' && byId[id])) {
+        out.push({
+          key: l.key, kind: 'kit', qty: clampQty(l.qty), items: l.items,
+          size: String(l.size ?? 'Caixa'), paper: String(l.paper ?? ''), message: String(l.message ?? '').slice(0, 140),
+          discount: [0, 0.05, 0.1, 0.15].includes(l.discount) ? l.discount : 0,
+        })
+      } else continue
+      seen.add(l.key)
+    }
+    return out
   } catch {
     return []
   }
 }
+
+let kitSeq = 0
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<Line[]>(load)
@@ -114,13 +136,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     toast(`Kit com ${kit.items.length} ${kit.items.length > 1 ? 'itens' : 'item'} foi para o carrinho`)
     fly(byId[kit.items[0]].img, from, () => {
       // cada kit é único (conteúdo e cartão podem mudar), então vira uma linha nova
-      setLines((ls) => [...ls, { ...kit, key: `k-${Date.now()}`, kind: 'kit', qty: 1, items: [...kit.items] }])
+      // chave única mesmo com dois cliques no mesmo milissegundo
+      setLines((ls) => [...ls, { ...kit, key: `k-${Date.now()}-${kitSeq++}`, kind: 'kit', qty: 1, items: [...kit.items] }])
       bump()
     })
   }, [toast, fly, bump])
 
   const setQty = useCallback((key: string, qty: number) => {
-    setLines((ls) => (qty <= 0 ? ls.filter((l) => l.key !== key) : ls.map((l) => (l.key === key ? { ...l, qty: Math.min(qty, 20) } : l))))
+    setLines((ls) => (qty <= 0 ? ls.filter((l) => l.key !== key) : ls.map((l) => (l.key === key ? { ...l, qty: clampQty(qty) } : l))))
   }, [])
   const remove = useCallback((key: string) => setLines((ls) => ls.filter((l) => l.key !== key)), [])
   const clear = useCallback(() => setLines([]), [])

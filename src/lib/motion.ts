@@ -39,10 +39,10 @@ export function startLenis() {
   })
   // imagens que carregam depois mudam a altura da página; sem recalcular,
   // as animações de scroll ficam fora do lugar e a rolagem parece dar "saltos"
-  let t = 0
+  let timer = 0
   const refresh = () => {
-    clearTimeout(t)
-    t = window.setTimeout(() => ScrollTrigger.refresh(), 200)
+    clearTimeout(timer)
+    timer = window.setTimeout(() => ScrollTrigger.refresh(), 200)
   }
   document.addEventListener('load', (e) => e.target instanceof HTMLImageElement && refresh(), true)
   window.addEventListener('load', refresh)
@@ -53,6 +53,12 @@ export function startLenis() {
 }
 
 export const getLenis = () => lenis
+
+/** A cena 3D avisa quando está pronta. Guardar isso numa promise (e não só num evento)
+ *  evita que a intro perca o aviso se o 3D ficar pronto antes dela começar a escutar. */
+let resolve3D: () => void = () => {}
+export const ready3D = new Promise<void>((r) => (resolve3D = r))
+export const mark3DReady = () => resolve3D()
 
 /** rola até uma seção (usado pelos links do menu) */
 export function scrollToId(id: string) {

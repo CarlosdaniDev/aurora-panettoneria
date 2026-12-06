@@ -18,7 +18,8 @@
 }
 
 @layer base {
-  html { scroll-padding-top: 80px; }
+  /* reserva o espaço da barra: travar a rolagem (carrinho aberto) não faz a página "pular" */
+  html { scroll-padding-top: 80px; scrollbar-gutter: stable; }
   /* Telas grandes: layout em "64%" (80% de 80%), como o navegador com zoom bem reduzido.
      O zoom vai em cada bloco, e NÃO no <html>: zoom na raiz muda a unidade da rolagem
      e quebra o ScrollTrigger (pin com largura errada). No hero, só o conteúdo encolhe;

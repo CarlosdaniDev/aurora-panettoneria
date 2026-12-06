@@ -14,11 +14,12 @@ import Podium from './Podium'
 
 const CEIA = new Date('2026-12-24T20:00:00-03:00')
 
+const calc = () => {
+  const s = Math.max(0, Math.floor((CEIA.getTime() - Date.now()) / 1000))
+  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60]
+}
+
 function useCountdown() {
-  const calc = () => {
-    const s = Math.max(0, Math.floor((CEIA.getTime() - Date.now()) / 1000))
-    return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60]
-  }
   const [v, setV] = useState(calc)
   useEffect(() => {
     const t = setInterval(() => setV(calc()), 1000)

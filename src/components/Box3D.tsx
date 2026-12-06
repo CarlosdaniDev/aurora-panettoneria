@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { BoxArt, Product } from '../data/products'
-import { gsap, reducedMotion } from '../lib/motion'
+import { gsap, mark3DReady, reducedMotion } from '../lib/motion'
 import marbleUrl from '../assets/textures/marble.webp'
 import popWhole from '../assets/textures/pop-panettone.webp'
 import popSlice from '../assets/textures/pop-slice.webp'
@@ -674,7 +674,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       if (disposed) return
       tick()
       // avisa a intro que o 3D está pronto: ela só começa depois disso, então nada pesado roda durante a animação
-      dispatchEvent(new Event('aurora:3d-ready'))
+      mark3DReady()
     })()
 
     return () => {
@@ -702,7 +702,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
   }, [start])
 
   useEffect(() => {
-    if (failed || !art) dispatchEvent(new Event('aurora:3d-ready'))
+    if (failed || !art) mark3DReady()
   }, [failed, art])
 
   if (failed || !art) return <>{fallback}</>

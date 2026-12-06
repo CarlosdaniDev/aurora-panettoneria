@@ -31,7 +31,7 @@ export default function App() {
     let current: HTMLElement | null = null
     const release = (el: HTMLElement) => gsap.to(el, { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1,.4)' })
     const move = (e: PointerEvent) => {
-      const el = (e.target as Element).closest<HTMLElement>('.btn-gold, .btn-ghost, .round')
+      const el = (e.target instanceof Element ? e.target.closest<HTMLElement>('.btn-gold, .btn-ghost, .round') : null)
       if (current && current !== el) release(current)
       current = el
       if (!el) return
@@ -40,8 +40,19 @@ export default function App() {
       const y = (e.clientY - (r.top + r.height / 2)) * 0.4
       gsap.to(el, { x, y, duration: 0.35, ease: 'power3.out' })
     }
+    // cursor saiu da janela (ou trocou de aba): o botão não pode ficar "puxado" fora do lugar
+    const leave = () => {
+      if (current) release(current)
+      current = null
+    }
     document.addEventListener('pointermove', move)
-    return () => document.removeEventListener('pointermove', move)
+    document.documentElement.addEventListener('pointerleave', leave)
+    addEventListener('blur', leave)
+    return () => {
+      document.removeEventListener('pointermove', move)
+      document.documentElement.removeEventListener('pointerleave', leave)
+      removeEventListener('blur', leave)
+    }
   }, [])
 
   return (

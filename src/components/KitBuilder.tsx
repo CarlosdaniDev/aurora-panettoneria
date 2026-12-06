@@ -35,11 +35,18 @@ const TIERS = [
 /** quanto mais cheia a caixa, maior o desconto */
 const discountFor = (count: number) => [...TIERS].reverse().find((t) => count >= t.items)?.off ?? 0
 
+/** cada panetone na caixa tem um uid próprio: o React e as animações nunca confundem dois itens */
+type Slot = { uid: number; id: string }
+let nextUid = 0
+const slot = (id: string): Slot => ({ uid: nextUid++, id })
+
 export default function KitBuilder() {
   const root = useRef<HTMLElement>(null)
   const { addKit: addKitToCart, toast } = useCart()
   const [size, setSize] = useState<Size>('M')
-  const [items, setItems] = useState<string[]>(['classico', 'choco', 'frutas', 'zero'])
+  const [items, setItems] = useState<Slot[]>(() => ['classico', 'choco', 'frutas', 'zero'].map(slot))
+  // enquanto um item sai da caixa (animação), novos cliques de remover são ignorados
+  const removing = useRef(false)
   const [paper, setPaper] = useState(0)
   const [msg, setMsg] = useState('Que a ceia de vocês seja doce. Com carinho, Ana.')
   const [closed, setClosed] = useState(false)
@@ -50,7 +57,7 @@ export default function KitBuilder() {
 
   const S = SIZES[size]
   const pp = PAPERS[paper]
-  const subtotal = items.reduce((sum, id) => sum + byId[id].price, 0)
+  const subtotal = items.reduce((sum, it) => sum + byId[it.id].price, 0)
   const off = discountFor(items.length)
   const full = items.length >= S.slots
 
@@ -59,7 +66,7 @@ export default function KitBuilder() {
     gsap.from('.kgrid > *', { y: 40, opacity: 0, stagger: 0.07, duration: 0.55, ease: 'power3.out', scrollTrigger: { trigger: '.kgrid', start: 'top 95%' } })
   }, { scope: root })
 
-  // panetone novo "pula" para dentro da caixa
+  // panetone novo "pula" para dentro da caixa (roda quando a lista muda; o índice vem do ref)
   useLayoutEffect(() => {
     const i = lastAdded.current
     lastAdded.current = null
@@ -82,8 +89,10 @@ export default function KitBuilder() {
   const put = (id: string) => {
     if (full || closed) return
     lastAdded.current = items.length
-    setItems([...items, id])
+    // atualização funcional + checagem de espaço: dois cliques rápidos nunca passam do limite
+    setItems((list) => (list.length >= SIZES[size].slots ? list : [...list, slot(id)]))
     pop()
+    if (items.length + 1 >= S.slots) setPicking(false) // encheu: o seletor não deve voltar sozinho depois
   }
 
   // o seletor fecha com Esc; e some sozinho se a caixa encher ou for fechada
@@ -93,30 +102,33 @@ export default function KitBuilder() {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [picking])
-  useEffect(() => {
-    if (full || closed) setPicking(false)
-  }, [full, closed])
   useLayoutEffect(() => {
     if (!picking || reducedMotion) return
     const q = gsap.utils.selector(root)
     gsap.fromTo(q('.picker'), { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(1.6)' })
     gsap.from(q('.picker-item'), { y: 14, opacity: 0, stagger: 0.03, duration: 0.3, delay: 0.08, ease: 'power2.out' })
   }, [picking])
-  const remove = (i: number, el: Element) => {
-    if (closed) return
-    const done = () => setItems((list) => list.filter((_, j) => j !== i))
+  const remove = (uid: number, el: Element) => {
+    if (closed || removing.current) return
+    // remove pelo uid (não pela posição): se a lista mudar durante a animação, sai o item certo
+    const done = () => {
+      removing.current = false
+      setItems((list) => list.filter((it) => it.uid !== uid))
+    }
     if (reducedMotion) return done()
+    removing.current = true
     gsap.to(el, { scale: 0, rotate: 30, duration: 0.25, ease: 'power2.in', onComplete: done })
   }
   const changeSize = (k: Size) => {
     if (items.length > SIZES[k].slots) {
-      setItems(items.slice(0, SIZES[k].slots))
+      setItems((list) => list.slice(0, SIZES[k].slots))
       toast('Alguns itens não couberam e voltaram para a prateleira')
     }
     setSize(k)
     setClosed(false)
   }
   const toggleClose = () => {
+    setPicking(false)
     if (!items.length) return toast('Coloque pelo menos um panetone na caixa')
     if (!closed) {
       paperSound() // papel embrulhando
@@ -127,7 +139,7 @@ export default function KitBuilder() {
   const addKit = () => {
     if (!items.length) return toast('Sua caixa está vazia')
     setClosed(true)
-    addKitToCart({ size: S.label, items, paper: pp.name, message: msg.trim(), discount: off }, root.current!.querySelector('.gift'))
+    addKitToCart({ size: S.label, items: items.map((it) => it.id), paper: pp.name, message: msg.trim(), discount: off }, root.current!.querySelector('.gift'))
   }
 
   return (
@@ -194,20 +206,20 @@ export default function KitBuilder() {
             <div className="gift relative rounded-[14px] bg-[#fff6e6] p-[clamp(14px,2vw,22px)] shadow-[inset_0_2px_14px_rgba(80,40,10,.35)]">
               <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${S.cols}, minmax(0,1fr))` }}>
                 {Array.from({ length: S.slots }, (_, i) => {
-                  const id = items[i]
-                  return id ? (
+                  const it = items[i]
+                  return it ? (
                     <button
-                      key={i}
+                      key={it.uid}
                       type="button"
-                      aria-label={`Tirar ${byId[id].name} da caixa`}
-                      onClick={(e) => remove(i, e.currentTarget.firstElementChild!)}
+                      aria-label={`Tirar ${byId[it.id].name} da caixa`}
+                      onClick={(e) => remove(it.uid, e.currentTarget.firstElementChild!)}
                       className="slot grid aspect-square cursor-pointer place-items-center rounded-xl bg-[radial-gradient(#fff,#f3dfc0)] p-2 hover:bg-[radial-gradient(#fff,#ecc9c9)]"
                     >
-                      <img src={byId[id].img} alt="" loading="lazy" decoding="async" className="product-img h-[86%] w-auto" />
+                      <img src={byId[it.id].img} alt="" loading="lazy" decoding="async" className="product-img h-[86%] w-auto" />
                     </button>
                   ) : (
                     <button
-                      key={i}
+                      key={`vazio-${i}`}
                       type="button"
                       aria-label="Escolher um panetone para este espaço"
                       aria-haspopup="dialog"
@@ -221,7 +233,7 @@ export default function KitBuilder() {
                 })}
               </div>
 
-              {picking && !closed && (
+              {picking && !closed && !full && (
                 <div className="absolute inset-0 z-[6] grid place-items-center rounded-[14px] bg-[#2b0510]/55 p-3" onClick={() => setPicking(false)}>
                   <div
                     role="dialog"

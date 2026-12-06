@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { byId } from '../data/products'
-import { lineImage, unitPrice, useCart, type Line } from '../context/CartContext'
+import { lineImage, MAX_QTY, unitPrice, useCart, type Line } from '../context/CartContext'
 import { brl, getLenis, gsap, reducedMotion } from '../lib/motion'
 
 // WhatsApp que recebe os pedidos: DDI 55 + DDD 31 + número
@@ -27,7 +27,7 @@ function orderText(lines: Line[], total: number, name: string) {
 }
 
 export default function CartDrawer() {
-  const { lines, total, count, open, setOpen, setQty, remove, clear } = useCart()
+  const { lines, total, count, open, setOpen, setQty, remove, clear, cartRef } = useCart()
   const panel = useRef<HTMLDivElement>(null)
   const shade = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
@@ -36,12 +36,14 @@ export default function CartDrawer() {
   const [confirmClear, setConfirmClear] = useState(false)
 
   // abre/fecha com animação; enquanto aberto, a página atrás não rola
-  useEffect(() => {
-    if (open) setMounted(true)
-  }, [open])
+  // (monta no próprio render: abrir não precisa de um efeito só pra isso)
+  if (open && !mounted) setMounted(true)
   useEffect(() => {
     if (!mounted) return
     const lenis = getLenis()
+    // cancela a animação anterior: abrir enquanto ainda está fechando não pode
+    // deixar o "fechou" terminar depois e desmontar a gaveta aberta
+    gsap.killTweensOf([panel.current, shade.current])
     if (open) {
       lenis?.stop()
       document.documentElement.style.overflow = 'hidden'
@@ -57,6 +59,7 @@ export default function CartDrawer() {
         setConfirmClear(false)
         document.documentElement.style.overflow = ''
         lenis?.start()
+        cartRef.current?.focus({ preventScroll: true }) // o foco volta para o botão do carrinho
       }
       if (reducedMotion) done()
       else {
@@ -64,7 +67,7 @@ export default function CartDrawer() {
         gsap.to(panel.current, { xPercent: 100, duration: 0.4, ease: 'power3.in', onComplete: done })
       }
     }
-  }, [open, mounted])
+  }, [open, mounted, cartRef])
 
   // Esc fecha
   useEffect(() => {
@@ -145,7 +148,7 @@ export default function CartDrawer() {
                       <div className="flex items-center rounded-full bg-cream/8">
                         <button type="button" aria-label="Diminuir quantidade" onClick={() => setQty(l.key, l.qty - 1)} className="grid size-9 cursor-pointer place-items-center rounded-full text-lg font-bold hover:bg-cream/12">−</button>
                         <span className="w-7 text-center font-bold tabular-nums" aria-live="polite">{l.qty}</span>
-                        <button type="button" aria-label="Aumentar quantidade" onClick={() => setQty(l.key, l.qty + 1)} className="grid size-9 cursor-pointer place-items-center rounded-full text-lg font-bold hover:bg-cream/12">+</button>
+                        <button type="button" aria-label="Aumentar quantidade" disabled={l.qty >= MAX_QTY} onClick={() => setQty(l.key, l.qty + 1)} className="grid size-9 cursor-pointer place-items-center rounded-full text-lg font-bold hover:bg-cream/12 disabled:cursor-not-allowed disabled:opacity-35">+</button>
                       </div>
                       <span className="price text-lg">{brl(unitPrice(l) * l.qty)}</span>
                     </div>
