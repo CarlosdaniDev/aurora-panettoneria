@@ -7,7 +7,7 @@ Landing page de e-commerce sazonal para uma marca fictícia de panetones. Tem um
 ![Demonstração: intro, caixa 3D abrindo com o scroll e seções do site](docs/demo.gif)
 
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-0.170-000?logo=threedotjs&logoColor=white)
