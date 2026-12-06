@@ -30,7 +30,7 @@ export default function Showcase() {
     if (reducedMotion) return setI(next)
     busy.current = true
     gsap.to(stage.current, { '--spot': products[next].spot, duration: 0.8, ease: 'power2.out' })
-    gsap.to([stage.current!.querySelector('.center .podium'), ...root.current!.querySelectorAll('.info > *')], {
+    gsap.to([stage.current!.querySelector('.center .podium'), ...root.current!.querySelectorAll('.info > :not(.cart-row)')], {
       opacity: 0, x: -d * 50, duration: 0.28, ease: 'power2.in', stagger: 0.03,
       onComplete: () => { dir.current = d; setI(next) },
     })
@@ -46,7 +46,7 @@ export default function Showcase() {
     gsap.fromTo(q('.center .lift'), { y: -160, opacity: 0, rotate: d * 10 }, { y: 0, opacity: 1, rotate: 0, duration: 0.9, ease: 'bounce.out', clearProps: 'transform' })
     gsap.fromTo(q('.center .ped'), { scaleX: 0.6, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' })
     gsap.fromTo(q('.side .podium'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 })
-    gsap.fromTo(q('.info > *'), { opacity: 0, x: d * 40 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out', onComplete: () => { busy.current = false } })
+    gsap.fromTo(q('.info > :not(.cart-row)'), { opacity: 0, x: d * 40 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out', onComplete: () => { busy.current = false } })
   }, [i])
 
   return (
@@ -57,7 +57,8 @@ export default function Showcase() {
             <div className="font-display text-[22px] text-gold">{String(i + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</div>
             <h3 className="display mt-2 mb-3.5 text-[clamp(40px,5vw,68px)]">{p.name}</h3>
             <p className="max-w-[420px] text-mute">{p.desc}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-4">
+            {/* preço + botão ficam parados na troca de produto (só o texto de cima anima) */}
+            <div className="cart-row mt-5 flex flex-wrap items-center gap-4">
               <span className="price">{brl(p.price)}</span>
               <button type="button" className="btn-gold" onClick={() => addProduct(p, stage.current!.querySelector('.center img'))}>
                 Adicionar ao carrinho

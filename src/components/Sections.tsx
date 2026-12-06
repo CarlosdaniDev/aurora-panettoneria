@@ -155,15 +155,16 @@ export function Collection() {
           {products.map((p) => (
             <article
               key={p.id}
-              className="card arch group flex flex-col px-[18px] pt-7 pb-[18px] transition duration-300 hover:-translate-y-1.5 hover:shadow-[inset_0_0_0_1px_rgba(242,193,78,.55)]"
+              className="card arch group flex flex-col px-3 pt-6 pb-3.5 sm:px-[18px] sm:pt-7 sm:pb-[18px] transition duration-300 hover:-translate-y-1.5 hover:shadow-[inset_0_0_0_1px_rgba(242,193,78,.55)]"
               style={{ '--c': p.spot } as React.CSSProperties}
             >
-              <div className="flex h-[200px] items-end justify-center">
+              {/* no celular a área é menor; object-contain mantém a proporção da caixa (antes ela era espremida na largura) */}
+              <div className="flex h-[150px] items-end justify-center sm:h-[200px]">
                 <img
                   src={p.img}
                   alt={p.name}
                   loading="lazy"
-                  className="product-img w-auto max-w-[85%] transition duration-500 ease-[cubic-bezier(.3,1.6,.5,1)] group-hover:-translate-y-2 group-hover:scale-105 group-hover:-rotate-3"
+                  className="product-img w-auto max-w-[85%] object-contain object-bottom transition duration-500 ease-[cubic-bezier(.3,1.6,.5,1)] group-hover:-translate-y-2 group-hover:scale-105 group-hover:-rotate-3"
                   style={{ height: `${(p.scale ?? 1) * 100}%` }}
                 />
               </div>
