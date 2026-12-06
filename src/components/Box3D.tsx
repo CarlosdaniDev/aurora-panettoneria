@@ -726,7 +726,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       <div ref={wrap} role="img" aria-label={`Caixa 3D do ${product.name}. Arraste para girar.`} className="absolute inset-0" />
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[13px] font-semibold whitespace-nowrap text-cream/90 transition-opacity duration-500 ${hint ? 'opacity-100' : 'opacity-0'}`}
+        className={`rec-hide pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[13px] font-semibold whitespace-nowrap text-cream/90 transition-opacity duration-500 ${hint ? 'opacity-100' : 'opacity-0'}`}
       >
         ⟲ Arraste para girar
       </span>

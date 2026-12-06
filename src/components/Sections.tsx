@@ -129,7 +129,7 @@ export function Duo() {
           <div className="amp hidden text-center font-serif leading-none font-bold text-gold italic md:block md:text-[clamp(90px,12vw,170px)]" aria-hidden="true">&amp;</div>
           <DuoCard p={products[1]} cls="duo-b" />
         </div>
-        <p className="mt-3 text-center text-[13px] text-mute md:hidden" aria-hidden="true">Arraste para o lado →</p>
+        <p className="rec-hide mt-3 text-center text-[13px] text-mute md:hidden" aria-hidden="true">Arraste para o lado →</p>
       </div>
     </section>
   )

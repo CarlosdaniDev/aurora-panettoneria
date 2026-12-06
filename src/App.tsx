@@ -8,6 +8,7 @@ import Hero from './components/Hero'
 import Showcase from './components/Showcase'
 import KitBuilder from './components/KitBuilder'
 import { Collection, Duo, Final, Marquee } from './components/Sections'
+import { recMode, runTour } from './lib/recTour'
 
 export default function App() {
   const [introOn, setIntroOn] = useState(!reducedMotion)
@@ -22,6 +23,7 @@ export default function App() {
       // recalcula as posições quando o navegador estiver ocioso (não no meio da animação de entrada)
       const ric = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300))
       ric(() => ScrollTrigger.refresh(), { timeout: 1500 })
+      if (recMode) runTour()
     }
   }, [introOn])
 

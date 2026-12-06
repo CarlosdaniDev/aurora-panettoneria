@@ -1,22 +1,24 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 // o Three.js é pesado: vira um arquivo separado, baixado depois que a página já apareceu
-const loadBox3D = () => import('./Box3D')
+// se o download falhar (rede instável), tenta mais uma vez antes de desistir
+const loadBox3D = () => import('./Box3D').catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => import('./Box3D')))
 const Box3D = lazy(loadBox3D)
 // já começa a baixar o arquivo do 3D enquanto a intro roda (baixar não trava a tela; montar sim)
-if (typeof window !== 'undefined') setTimeout(loadBox3D, 300)
+if (typeof window !== 'undefined') setTimeout(() => loadBox3D().catch(() => {}), 300)
 import { products } from '../data/products'
-import { gsap, reducedMotion, scrollToId, ScrollTrigger, useGSAP } from '../lib/motion'
+import { gsap, mark3DReady, reducedMotion, scrollToId, ScrollTrigger, useGSAP } from '../lib/motion'
 import Particles from './Particles'
 import chocolate from '../assets/scenes/chocolate.webp'
 import chocolateSm from '../assets/scenes/chocolate-960.webp'
 import Podium from './Podium'
-
-const CEIA = new Date('2026-12-24T20:00:00-03:00')
+import ErrorBoundary from './ErrorBoundary'
+import { ceiaStatus } from '../config'
 
 const calc = () => {
-  const s = Math.max(0, Math.floor((CEIA.getTime() - Date.now()) / 1000))
-  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60]
+  const { natal, alvo } = ceiaStatus()
+  const s = Math.max(0, Math.floor((alvo.getTime() - Date.now()) / 1000))
+  return { natal, v: [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60] }
 }
 
 function useCountdown() {
@@ -31,7 +33,7 @@ function useCountdown() {
 /** Hero: "o SABOR do NATAL" ao redor da caixa no pedestal. start = a intro liberou a tela. */
 export default function Hero({ start, mount3D = true }: { start: boolean; mount3D?: boolean }) {
   const root = useRef<HTMLElement>(null)
-  const [d, h, m, s] = useCountdown()
+  const { natal, v: [d, h, m, s] } = useCountdown()
   const progress = useRef(0) // 0 a 1: quanto a tampa da caixa 3D já abriu
 
   // entrada (só depois da intro)
@@ -104,6 +106,7 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
           </span>
         </h1>
         <div className="hfig relative w-[min(88vw,400px)] md:w-auto">
+          <ErrorBoundary fallback={<Podium product={products[0]} float />} onError={mark3DReady}>
           <Suspense fallback={<div className="aspect-[5/6] w-full" />}>
             {mount3D ? (
               <Box3D product={products[0]} start={start} progress={progress} fallback={<Podium product={products[0]} float />} />
@@ -111,6 +114,7 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
               <div className="aspect-[5/6] w-full" />
             )}
           </Suspense>
+          </ErrorBoundary>
         </div>
         <p className={`word-b ${word} text-center text-gold md:text-left`} aria-hidden="false">
           <span className="word-in block">
@@ -128,6 +132,9 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
           <a href="#kit" className="btn-gold" onClick={(e) => { e.preventDefault(); scrollToId('kit') }}>Montar meu kit</a>
           <a href="#colecao" className="btn-ghost" onClick={(e) => { e.preventDefault(); scrollToId('colecao') }}>Ver coleção</a>
         </div>
+        {natal ? (
+          <div className="rounded-xl bg-cream/7 px-4 py-3 font-display text-[26px] leading-none text-gold shadow-[inset_0_0_0_1px_rgba(255,226,196,.16)]">Feliz Natal! 🎄</div>
+        ) : (
         <div className="flex items-end gap-2" aria-label="Contagem para a ceia de Natal">
           <span className="max-w-[90px] pr-1 text-left text-[13px] leading-tight text-mute">Faltam para a ceia</span>
           {[[d, 'dias'], [h, 'horas'], [m, 'min'], [s, 'seg']].map(([n, l]) => (
@@ -137,6 +144,7 @@ export default function Hero({ start, mount3D = true }: { start: boolean; mount3
             </div>
           ))}
         </div>
+        )}
       </div>
     </header>
   )

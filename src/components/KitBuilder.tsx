@@ -310,7 +310,7 @@ export default function KitBuilder() {
                 <div className="font-display text-[clamp(34px,4vw,46px)] leading-none whitespace-nowrap text-gold">{brl(subtotal * (1 - off))}</div>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                <button type="button" className="btn-gold flex-[1_1_180px]" onClick={toggleClose}>{closed ? 'Abrir a caixa' : 'Fechar a caixa'}</button>
+                <button type="button" data-wrap className="btn-gold flex-[1_1_180px]" onClick={toggleClose}>{closed ? 'Abrir a caixa' : 'Fechar a caixa'}</button>
                 <button type="button" className="btn-ghost flex-[1_1_180px]" onClick={addKit}>Adicionar ao carrinho</button>
               </div>
               <button
@@ -332,6 +332,7 @@ export default function KitBuilder() {
                 <button
                   key={p.id}
                   type="button"
+                  data-pick
                   disabled={full || closed}
                   onClick={() => put(p.id)}
                   className="grid min-h-[60px] w-[200px] flex-none snap-start cursor-pointer grid-cols-[48px_minmax(0,1fr)] sm:w-auto gap-x-2.5 rounded-[14px] bg-cream/6 py-1.5 pr-3 pl-1.5 text-left text-sm leading-tight font-semibold enabled:hover:bg-gold/16 disabled:cursor-not-allowed disabled:opacity-40"

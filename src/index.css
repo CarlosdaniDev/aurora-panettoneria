@@ -73,3 +73,9 @@ html.lenis, html.lenis body { height: auto; }
   .float { animation: none; }
   * { transition: none !important; }
 }
+
+/* modo gravação (?rec): sem cursor, sem barra e sem as dicas de "arraste" */
+html.rec { scrollbar-width: none; }
+html.rec::-webkit-scrollbar { display: none; }
+html.rec, html.rec * { cursor: none !important; }
+html.rec .rec-hide { display: none !important; }

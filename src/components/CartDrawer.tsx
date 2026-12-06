@@ -4,8 +4,7 @@ import { lineImage, MAX_QTY, unitPrice, useCart, type Line } from '../context/Ca
 import { brl, getLenis, gsap, reducedMotion } from '../lib/motion'
 
 // WhatsApp que recebe os pedidos: DDI 55 + DDD 31 + número
-const WHATSAPP = '5531995312787'
-const FRETE_GRATIS = 150 // acima disso o frete é grátis
+import { FRETE_GRATIS, WHATSAPP } from '../config'
 
 const lineName = (l: Line) => (l.kind === 'product' ? byId[l.id].name : `Kit de Natal (${l.size})`)
 
