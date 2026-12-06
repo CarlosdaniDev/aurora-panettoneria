@@ -222,9 +222,10 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       setFailed(true)
       return
     }
-    // Qualidade adaptativa: começa nítido (até 2x) e, se o aparelho não aguentar 40 fps,
-    // baixa a resolução aos poucos. Celular bom fica bonito; celular fraco continua liso.
-    let pixelRatio = Math.min(devicePixelRatio, 2)
+    // Qualidade: começa em 1.75x e mede o aparelho UMA vez, logo no início (enquanto a intro
+    // ainda cobre a tela). Depois disso a resolução fica fixa: trocar o tamanho do canvas
+    // no meio da animação é o que dava os engasgos.
+    let pixelRatio = Math.min(devicePixelRatio, 1.75)
     renderer.setPixelRatio(pixelRatio)
     // Neutral mantém o dourado saturado (o ACES deixava a caixa desbotada)
     renderer.toneMapping = THREE.NeutralToneMapping
@@ -602,7 +603,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
     // ----- loop -----
     let visible = true, raf = 0, open = 0
-    let lastFrame = 0, frameSum = 0, frameCount = 0
+    let lastFrame = 0, frameSum = 0, frameCount = 0, warm = 0, measured = reducedMotion
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
     io.observe(el)
     const clock = new THREE.Clock()
@@ -673,21 +674,25 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       sparkGeo.attributes.position.needsUpdate = true
 
       renderer.render(scene, camera)
-      // mede o tempo médio de quadro em janelas de ~1,5 s
-      const now = performance.now()
-      if (lastFrame) {
-        const dt = now - lastFrame
-        if (dt < 200) { frameSum += dt; frameCount++ } // aba em segundo plano não conta
-        if (frameSum > 1500) {
-          if (frameSum / frameCount > 25 && pixelRatio > 1) {
-            pixelRatio = Math.max(1, pixelRatio - 0.25)
-            renderer.setPixelRatio(pixelRatio)
-            fit()
+      if (!measured) {
+        const now = performance.now()
+        // ignora os primeiros quadros (o celular ainda está preparando os shaders)
+        if (lastFrame && ++warm > 15) {
+          const dt = now - lastFrame
+          if (dt < 200) { frameSum += dt; frameCount++ }
+          if (frameCount >= 45) {
+            measured = true
+            const avg = frameSum / frameCount
+            const target = avg <= 20 ? pixelRatio : avg <= 28 ? Math.min(pixelRatio, 1.4) : Math.min(pixelRatio, 1.1)
+            if (target !== pixelRatio) {
+              pixelRatio = target
+              renderer.setPixelRatio(pixelRatio)
+              fit()
+            }
           }
-          frameSum = frameCount = 0
         }
+        lastFrame = now
       }
-      lastFrame = now
     }
     // montagem em etapas: cada passo pesado roda num quadro diferente,
     // para a animação da intro não "engasgar" com um bloco grande de trabalho
