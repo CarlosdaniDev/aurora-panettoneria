@@ -184,7 +184,7 @@ function canvasTexture(width: number, height: number) {
   cv.height = height
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = 16 // o three limita ao máximo da placa; deixa o texto da caixa nítido de lado
   return { ctx: cv.getContext('2d')!, tex }
 }
 
@@ -216,14 +216,16 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
     let renderer: THREE.WebGLRenderer
     try {
-      // em telas de alta densidade o antialias custa caro e quase não aparece
-      renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' })
+      // antialias sempre: sem ele as bordas do pedestal e da caixa ficavam serrilhadas no celular
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
     } catch {
       setFailed(true)
       return
     }
-    // limita a resolução do 3D: no celular 1.25x, no PC 1.5x (2x dobrava o trabalho da placa de vídeo)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 1.5))
+    // Qualidade adaptativa: começa nítido (até 2x) e, se o aparelho não aguentar 40 fps,
+    // baixa a resolução aos poucos. Celular bom fica bonito; celular fraco continua liso.
+    let pixelRatio = Math.min(devicePixelRatio, 2)
+    renderer.setPixelRatio(pixelRatio)
     // Neutral mantém o dourado saturado (o ACES deixava a caixa desbotada)
     renderer.toneMapping = THREE.NeutralToneMapping
     renderer.toneMappingExposure = 1
@@ -600,6 +602,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
     // ----- loop -----
     let visible = true, raf = 0, open = 0
+    let lastFrame = 0, frameSum = 0, frameCount = 0
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
     io.observe(el)
     const clock = new THREE.Clock()
@@ -610,7 +613,10 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
 
     const tick = () => {
       raf = requestAnimationFrame(tick)
-      if (!visible) return
+      if (!visible) {
+        lastFrame = 0 // fora da tela: não mede
+        return
+      }
       const t = clock.getElapsedTime()
       if (!dragging) {
         user += vel
@@ -667,6 +673,21 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       sparkGeo.attributes.position.needsUpdate = true
 
       renderer.render(scene, camera)
+      // mede o tempo médio de quadro em janelas de ~1,5 s
+      const now = performance.now()
+      if (lastFrame) {
+        const dt = now - lastFrame
+        if (dt < 200) { frameSum += dt; frameCount++ } // aba em segundo plano não conta
+        if (frameSum > 1500) {
+          if (frameSum / frameCount > 25 && pixelRatio > 1) {
+            pixelRatio = Math.max(1, pixelRatio - 0.25)
+            renderer.setPixelRatio(pixelRatio)
+            fit()
+          }
+          frameSum = frameCount = 0
+        }
+      }
+      lastFrame = now
     }
     // montagem em etapas: cada passo pesado roda num quadro diferente,
     // para a animação da intro não "engasgar" com um bloco grande de trabalho
