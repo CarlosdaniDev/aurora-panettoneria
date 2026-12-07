@@ -184,7 +184,7 @@ function canvasTexture(width: number, height: number) {
   cv.height = height
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 16 // o three limita ao máximo da placa; deixa o texto da caixa nítido de lado
+  tex.anisotropy = 8
   return { ctx: cv.getContext('2d')!, tex }
 }
 
@@ -217,7 +217,8 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
     let renderer: THREE.WebGLRenderer
     try {
       // antialias sempre: sem ele as bordas do pedestal e da caixa ficavam serrilhadas no celular
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+      // celular: antialias pra borda não serrilhar; PC com tela retina não precisa (e custa caro)
+      renderer = new THREE.WebGLRenderer({ antialias: innerWidth < 700 || devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' })
     } catch {
       setFailed(true)
       return
@@ -225,7 +226,7 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
     // Qualidade: começa em 1.75x e mede o aparelho UMA vez, logo no início (enquanto a intro
     // ainda cobre a tela). Depois disso a resolução fica fixa: trocar o tamanho do canvas
     // no meio da animação é o que dava os engasgos.
-    let pixelRatio = Math.min(devicePixelRatio, 1.75)
+    let pixelRatio = Math.min(devicePixelRatio, innerWidth < 700 ? 1.75 : 1.5)
     renderer.setPixelRatio(pixelRatio)
     // Neutral mantém o dourado saturado (o ACES deixava a caixa desbotada)
     renderer.toneMapping = THREE.NeutralToneMapping
@@ -541,21 +542,38 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       }
       textures.forEach((t) => (t.tex.needsUpdate = true))
     }
-    // pinta logo de cara (a caixa nunca aparece preta, mesmo com a rede lenta)
-    // e repinta quando cada imagem chega. Uma imagem que falha não impede as outras.
+    // Pinta UMA vez, antes da intro começar: repintar e reenviar as 8 texturas grandes
+    // para a placa de vídeo no meio da animação era o que fazia o hero engasgar.
+    // Pinta logo o dourado (a caixa nunca fica preta) e espera a arte por até 2,5 s.
     let alive = true
-    const repaint = () => alive && paintAll()
-    paintAll()
-    // a foto recortada só é usada quando não existe a arte da frente
-    if (!art.front) loadImage(art.photo).then((img) => { photo = img; repaint() }).catch(() => {})
-    if (art.front) loadImage(art.front).then((img) => { frontImg = img; repaint() }).catch(() => {})
-    if (art.side) loadImage(art.side).then((img) => { sideImg = img; repaint() }).catch(() => {})
-    within(Promise.allSettled([
+    let painted = false
+    let paintedLate = false
+    const imgs = [
+      // a foto recortada só é usada quando não existe a arte da frente
+      art.front ? loadImage(art.front).then((img) => void (frontImg = img)) : loadImage(art.photo).then((img) => void (photo = img)),
+      art.side ? loadImage(art.side).then((img) => void (sideImg = img)) : Promise.resolve(),
+    ]
+    const fonts = Promise.allSettled([
       document.fonts.load('80px "Pinyon Script"'),
       document.fonts.load('80px Anton'),
       document.fonts.load('600 30px Manrope'),
       document.fonts.load('italic 500 30px Fraunces'),
-    ]), 4000).then(repaint)
+    ])
+    let artDone = false
+    const allArt = Promise.allSettled([...imgs, fonts]).then(() => void (artDone = true))
+    const artReady = within(allArt, 2500).then(() => {
+      if (!alive) return
+      paintAll()
+      painted = true
+      paintedLate = artDone // a arte já estava completa: não precisa repintar depois
+    })
+    // rede muito lenta: se a arte só chegar depois, repinta uma única vez quando tudo terminar
+    allArt.then(() => {
+      if (alive && painted && !paintedLate) {
+        paintedLate = true
+        paintAll()
+      }
+    })
 
     // ----- tamanho da tela -----
     const base = new THREE.Vector3()
@@ -707,6 +725,8 @@ export default function Box3D({ product, start, progress, fallback }: Props) {
       if (disposed) return
       await renderer.compileAsync(scene, camera).catch(() => {}) // shaders em paralelo, quando o navegador permite
       await nextFrame()
+      if (disposed) return
+      await artReady // a arte já pintada (ou o dourado, se a rede estiver lenta demais)
       if (disposed) return
       textures.forEach((t) => renderer.initTexture(t.tex)) // envia as texturas para a placa de vídeo antes do 1º quadro
       await nextFrame()
